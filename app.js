@@ -104,6 +104,7 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
   function saveProgress() {
     try { saveActiveY(); } catch (e) { /* niente */ }
     store(STORE, { profile: profile, doneSteps: state.doneSteps, memory: state.memory });
+    saveDraft();
   }
   let flushing = false;
   async function flush() {
@@ -188,7 +189,11 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
   window.addEventListener("online", flushImg);
   // finché ci sono risposte in coda, si riprova da soli ogni 20 secondi
   setInterval(() => { if (load(QUEUE, []).length) flush(); if (load(QUEUE_IMG, []).length) flushImg(); }, 20000);
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "hidden") return;
+    if (state.started && !state.done) saveProgress();
+    flush();
+  });
 
   function characterName() {
     const ses = FLOW.sessions[state.mode] || {};
@@ -258,6 +263,57 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
   /* Tasto "Indietro": ogni risposta della tappa viene annotata; tornando indietro la tappa riparte
      e le risposte già date si rimettono da sole, fino alla domanda precedente, che si può cambiare. */
   state.rec = []; state.replayQ = []; state.replaying = false; state.recPause = 0;
+
+  /* Bozze: la tappa lasciata a metà si salva da sola (risposte già date + memoria di inizio tappa).
+     Rientrando nella stessa tappa, la conversazione si rimette com'era e si riprende dalla domanda lasciata.
+     Storia: le tappe finite di Fred, Al Fly e Ally restano annotate, così dalla prima domanda di una tappa
+     (o di un blocco) «Indietro» riporta all'ultima domanda della tappa precedente dello stesso personaggio. */
+  const DRAFT = STORE + "-bozza", HIST = STORE + "-storia";
+  function backGroup(mode) { return FRED_STEPS.indexOf(mode) >= 0 ? "fred" : (mode === "alfly" || mode === "ally") ? mode : null; }
+  function memSig() {
+    const t = JSON.stringify([state.memory, state.doneSteps]);
+    let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+    return h.toString(36) + "-" + t.length;
+  }
+  // una bozza per tappa (chiave = tappa), così aprire un'altra scheda nel frattempo non la cancella
+  function clearDraft(mode) { const all = load(DRAFT, {}); if (all && all[mode]) { delete all[mode]; store(DRAFT, all); } }
+  function saveDraft() {
+    if (!profile || !state.started || state.done || state.replaying || state.restoring || !state.snap) return;
+    const all = load(DRAFT, {}) || {};
+    all[state.mode] = { mode: state.mode, snap: state.snap, rec: state.rec, partial: state.partial || null, sig: memSig() };
+    store(DRAFT, all);
+  }
+  /* Risposta lasciata a metà (passaggi scritti, ruoli già assegnati, testo non ancora inviato):
+     resta nella bozza e al rientro si ritrova nel campo. */
+  state.partial = null; state.resumePartial = null;
+  let partialTimer = null;
+  function setPartial(kind, v) {
+    if (state.replaying) return;
+    state.partial = { kind: kind, v: v };
+    clearTimeout(partialTimer);
+    partialTimer = setTimeout(saveDraft, 400);
+  }
+  function takePartial(kind) {
+    const p = state.resumePartial; state.resumePartial = null;
+    return p && p.kind === kind ? p.v : null;
+  }
+  function prevTappa() {
+    const g = backGroup(state.mode); if (!g) return null;
+    const h = load(HIST, []); const top = h[h.length - 1];
+    return top && top.group === g ? top : null;
+  }
+  function tappaDone() {
+    clearDraft(state.mode);
+    if (state.replaying || !state.snap || !state.rec.length) return;
+    const g = backGroup(state.mode); if (!g) return;
+    const h = load(HIST, []);
+    h.push({ mode: state.mode, group: g, snap: state.snap, rec: state.rec.slice() });
+    while (h.length > 6) h.shift();
+    store(HIST, h);
+  }
+  let doneFlag = false;   // "state.done = true" in qualsiasi punto: la tappa è finita
+  Object.defineProperty(state, "done", { configurable: true, enumerable: true, get: () => doneFlag,
+    set: (v) => { const was = doneFlag; doneFlag = !!v; if (doneFlag && !was) tappaDone(); } });
   function takeReplay(kind) {
     if (state.recPause || !state.replayQ.length) return null;
     if (state.replayQ[0].kind !== kind) { state.replayQ = []; endReplay(); return null; }
@@ -273,7 +329,9 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
     let v;
     try { v = await live(); } finally { state.recPause--; }
     state.rec.push({ kind: kind, v: encode ? encode(v) : v });
+    state.partial = null; clearTimeout(partialTimer);
     updateBack();
+    saveProgress();
     return v;
   }
   function endReplay() {
@@ -282,21 +340,34 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
     const last = [...ui.log.querySelectorAll(".msg-fred")].pop();
     if (last) ui.log.scrollTop = Math.max(0, last.getBoundingClientRect().top - ui.log.getBoundingClientRect().top + ui.log.scrollTop - 8);
     updateBack();
+    saveProgress();
   }
   let backBtn = null;
   function updateBack() {
     if (!backBtn) return;
-    backBtn.hidden = !(state.rec.length && !state.done && !state.replaying && state.started);
+    backBtn.hidden = !((state.rec.length || prevTappa()) && !state.done && !state.replaying && state.started);
   }
   function goBack() {
-    if (!state.rec.length || state.replaying) return;
-    const q = state.rec.slice(0, -1);
-    state.rec = [];
+    if (state.replaying) return;
+    let q, snap, mode = state.mode;
+    if (state.rec.length) {
+      q = state.rec.slice(0, -1);
+      snap = clone(state.snap || { memory: state.memory, doneSteps: state.doneSteps });
+    } else {
+      // prima domanda della tappa: si torna all'ultima domanda della tappa precedente dello stesso personaggio
+      const top = prevTappa();
+      if (!top) return;
+      const h = load(HIST, []); h.pop(); store(HIST, h);
+      clearDraft(state.mode);
+      q = top.rec.slice(0, -1);
+      snap = clone(top.snap);
+      state.snap = clone(top.snap);
+      mode = top.mode;
+    }
+    state.rec = []; state.partial = null; state.resumePartial = null;
     saveAnswer("indietro", "torna alla domanda precedente: " + (state.lastAskText || ""));
-    const snap = clone(state.snap || { memory: state.memory, doneSteps: state.doneSteps });
     state.memory = snap.memory; state.doneSteps = snap.doneSteps;
     state.restoring = true;
-    const mode = state.mode;
     reset(mode);
     state.recPause = 0;               // la domanda lasciata a metà non conta
     state.replayQ = q; state.replaying = q.length > 0;
@@ -354,7 +425,7 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
       const btn = el("button", "btn " + (b.primary ? "btn-primary" : "btn-ghost"), b.label);
       btn.type = "button";
       btn.addEventListener("click", () => {
-        if (!nav(b) && !state.recPause) { state.rec.push({ kind: "btn", v: i }); updateBack(); }
+        if (!nav(b) && !state.recPause) { state.rec.push({ kind: "btn", v: i }); state.partial = null; updateBack(); saveProgress(); }
         b.onClick();
       });
       row.appendChild(btn);
@@ -415,9 +486,10 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
       }
 
       const grow = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 140) + "px"; };
-      if (opts.value) { ta.value = opts.value; send.disabled = false; setTimeout(grow, 0); }
+      const started = takePartial("text");
+      if (opts.value || started) { ta.value = started || opts.value; send.disabled = !ta.value.trim(); setTimeout(grow, 0); }
       const submit = () => { const v = ta.value.trim(); if (v) resolve({ text: v, kind: "open" }); };
-      ta.addEventListener("input", () => { send.disabled = !ta.value.trim(); grow(); });
+      ta.addEventListener("input", () => { send.disabled = !ta.value.trim(); grow(); setPartial("text", ta.value); });
       ta.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); }
       });
@@ -680,7 +752,7 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
   function askStepsLive(q) {
     return new Promise((resolve) => {
       clearComposer();
-      const steps = [];
+      const steps = (takePartial("steps") || []).slice();
       const list = el("ol", "steps-list");
       const row = el("div", "input-row");
       const inp = el("input", "step-input");
@@ -702,6 +774,7 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
           list.appendChild(li);
         });
         list.hidden = !steps.length;
+        setPartial("steps", steps.slice());
         inp.placeholder = "Passaggio " + (steps.length + 1) + "…";
         add.disabled = !inp.value.trim();
         const min = q.min || 2;
@@ -765,12 +838,18 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
       const roles = [];
       const chosen = [];
       let i = 0;
+      const started = takePartial("roles");
+      if (started && Array.isArray(started.chosen) && started.chosen.length < order.length) {
+        started.chosen.forEach((r) => chosen.push(r)); (started.roles || []).forEach((r) => roles.push(r)); i = chosen.length;
+      }
       const step = () => {
         clearComposer();
         const n = order[i];
         const box = el("div", "role-step");
-        box.appendChild(el("small", null, "Passaggio " + (i + 1) + " di " + order.length));
-        box.appendChild(document.createTextNode(n.label));
+        const num = el("span", "role-num", String(i + 1));
+        num.setAttribute("aria-label", "Passaggio " + (i + 1) + " di " + order.length);
+        box.appendChild(num);
+        box.appendChild(el("span", "role-label", n.label));
         ui.composer.appendChild(box);
         const chips = el("div", "chips");
         roles.concat([q.noneLabel || "Non saprei"]).forEach((r) => {
@@ -789,9 +868,10 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
         inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); if (inp.value.trim()) pick(inp.value.trim()); } });
         ok.addEventListener("click", () => { if (inp.value.trim()) pick(inp.value.trim()); });
         row.appendChild(inp); row.appendChild(ok); ui.composer.appendChild(row);
+        if (q.roleHint) ui.composer.appendChild(el("div", "field-label role-hint", q.roleHint));
         if (i > 0) {
           const back = el("button", "link-btn role-back", "‹ Passaggio precedente"); back.type = "button";
-          back.addEventListener("click", () => { i--; chosen.pop(); step(); });
+          back.addEventListener("click", () => { i--; chosen.pop(); setPartial("roles", { chosen: chosen.slice(), roles: roles.slice() }); step(); });
           ui.composer.appendChild(back);
         }
         if (!roles.length) inp.focus({ preventScroll: true });
@@ -802,6 +882,7 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
         if (!same && r !== (q.noneLabel || "Non saprei")) roles.push(r);
         chosen.push(same || r);
         i++;
+        setPartial("roles", { chosen: chosen.slice(), roles: roles.slice() });
         if (i < order.length) step(); else resolve(chosen.slice());
       };
       step();
@@ -2400,7 +2481,7 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
     let armed = false;
     b.addEventListener("click", () => {
       if (!armed) { armed = true; b.textContent = "Sicuro? Tocca di nuovo: le tue mappe su questo telefono si cancellano (quelle già nel foglio restano)"; return; }
-      try { localStorage.removeItem(STORE); } catch (e) { /* niente */ }
+      try { localStorage.removeItem(STORE); localStorage.removeItem(DRAFT); localStorage.removeItem(HIST); } catch (e) { /* niente */ }
       location.reload();
     });
     code.parentNode.insertBefore(b, code.nextSibling);
@@ -2418,6 +2499,7 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
     });
   }
   function goHome() {
+    if (state.started && !state.done) saveProgress();
     renderHome();
     ui.popup.hidden = true;
     homeEl.hidden = false;
@@ -2425,6 +2507,22 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
     if (first) first.focus({ preventScroll: true });
   }
   function startFromHome(mode) {
+    const d = (load(DRAFT, {}) || {})[mode];
+    if (d && d.mode === mode && d.snap && Array.isArray(d.rec) && d.sig === memSig()) {
+      // bozza della stessa tappa: si rimette la conversazione com'era e si riprende dalla domanda lasciata
+      state.snap = clone(d.snap);
+      state.memory = clone(d.snap.memory); state.doneSteps = clone(d.snap.doneSteps);
+      state.restoring = true;
+      reset(mode);
+      homeEl.hidden = true;
+      state.recPause = 0; state.rec = [];
+      state.replayQ = d.rec.slice(); state.replaying = d.rec.length > 0;
+      state.partial = null; state.resumePartial = d.partial || null;
+      open();
+      state.restoring = false;
+      return;
+    }
+    state.partial = null; state.resumePartial = null;
     reset(mode);
     homeEl.hidden = true;
     open();
@@ -2750,6 +2848,9 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
       if (!state.restoring) {
         state.snap = clone({ memory: state.memory, doneSteps: state.doneSteps });
         state.rec = []; state.replayQ = []; state.replaying = false;
+        const h = load(HIST, []);
+        if (h.length && h[h.length - 1].group !== backGroup(state.mode)) store(HIST, []);
+        saveProgress();
       }
       anchorPending = true;
       updateBack();

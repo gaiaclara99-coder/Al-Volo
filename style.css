@@ -184,6 +184,10 @@ body { padding-top: var(--tour-h); }
 .input-row input.step-input { flex: 1; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1.5px solid #C9C2B4; background: #fff; color: var(--navy); font-size: 16px; }
 .role-step { padding: 10px 12px; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; font-size: 15px; line-height: 1.4; }
 .role-step small { display: block; font-size: 12px; color: var(--ink2); margin-bottom: 2px; }
+.role-step { display: flex; align-items: center; gap: 10px; }
+.role-num { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--navy); color: #fff; font-size: 14px; font-weight: 700; line-height: 1; }
+.role-label { flex: 1 1 auto; }
+.role-hint { margin-top: -2px; }
 .role-back { align-self: flex-start; }
 .steps-hint { font-size: 13px; line-height: 1.4; color: var(--ink2); }
 .link-btn { align-self: flex-start; background: none; border: none; padding: 6px 0; color: var(--navy); text-decoration: underline; font-size: 14px; cursor: pointer; min-height: 32px; }

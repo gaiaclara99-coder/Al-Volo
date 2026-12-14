@@ -63,7 +63,8 @@ window.FRED_FLOW = {
           "type": "assignRoles",
           "text": "Collocale nella mappa: per ogni passaggio, indica chi lo fa.",
           "noneLabel": "Non saprei",
-          "placeholder": "Scrivi il ruolo…",
+          "placeholder": "Scrivi il ruolo professionale…",
+          "roleHint": "Indica il ruolo professionale: non «io» né nomi di persone.",
           "doneLabel": "Fatto"
         },
         {
@@ -109,7 +110,8 @@ window.FRED_FLOW = {
           "type": "assignRoles",
           "text": "Collocale nella mappa: per ogni passaggio, indica chi lo fa.",
           "noneLabel": "Non saprei",
-          "placeholder": "Scrivi il ruolo…",
+          "placeholder": "Scrivi il ruolo professionale…",
+          "roleHint": "Indica il ruolo professionale: non «io» né nomi di persone.",
           "doneLabel": "Fatto"
         },
         {
@@ -335,7 +337,8 @@ window.FRED_FLOW = {
         "type": "assignRoles",
         "text": "Per ogni passaggio, indica chi lo fa.",
         "noneLabel": "Non saprei",
-        "placeholder": "Scrivi il ruolo…",
+        "placeholder": "Scrivi il ruolo professionale…",
+        "roleHint": "Indica il ruolo professionale: non «io» né nomi di persone.",
         "doneLabel": "Fatto"
       },
       "approveText": "Ecco la mappa concordata. È corretta? Se c'è qualche errore, modificala.",

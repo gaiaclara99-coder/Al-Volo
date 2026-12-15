@@ -1093,6 +1093,7 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
       const q = qs[qi];
       if (!shown && ["selectStep", "selectSteps", "mapChange"].includes(q.type)) { diagramCard({ proc: ctx.proc }); shown = true; }
       if (q.type === "assignRoles") shown = true;      // la mappa compare alla fine dell'assegnazione
+      for (const line of [].concat(q.before || [])) await fredSay(line, run);   // messaggi di Fred prima della domanda
       await askQuestion(run, q, ctx);
       if (q.type === "pickActivity") {
         // le domande sull'attività (map: "y") che seguono si ripetono per ogni attività scelta
@@ -2780,6 +2781,7 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
 
   /* ---------------- ingresso: privacy, divisione, ruolo → codice ---------------- */
   const welcomeEl = document.getElementById("welcome");
+  const disclaimerEl = document.getElementById("disclaimer");
   function setupWelcome() {
     document.getElementById("privacyText").textContent = PILOT.notaPrivacy || "";
     const cw = document.getElementById("configWarning");
@@ -2795,13 +2797,22 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
       profile = { codice: (PILOT.codicePrefisso || "T") + n + (PILOT.codiceSuffisso || "TT"), divisione: "", ruolo: "" };
       saveProgress();
       welcomeEl.hidden = true;
+      disclaimerEl.hidden = false;
+    });
+    // seconda schermata: avviso sui dati; "Ho capito" porta all'equipaggio
+    document.getElementById("disclaimerGo").addEventListener("click", () => {
+      profile.avvisoDati = true;
+      saveProgress();
+      disclaimerEl.hidden = true;
       goHome();
     });
   }
   function applyPhoneLayout() {
     document.body.classList.add("phone", "pilot");
-    if (!profile) { welcomeEl.hidden = false; homeEl.hidden = true; return; }
+    if (!profile) { welcomeEl.hidden = false; disclaimerEl.hidden = true; homeEl.hidden = true; return; }
     welcomeEl.hidden = true;
+    if (!profile.avvisoDati) { disclaimerEl.hidden = false; homeEl.hidden = true; return; }
+    disclaimerEl.hidden = true;
     if (ui.popup.hidden) { renderHome(); homeEl.hidden = false; }
   }
   if (phoneMQ.addEventListener) phoneMQ.addEventListener("change", applyPhoneLayout);

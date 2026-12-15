@@ -47,6 +47,7 @@ window.FRED_FLOW = {
         {
           "id": "racconto",
           "type": "steps",
+          "before": "In questa sede ci concentriamo su una singola attività, quella che vuoi analizzare: la scomporrai in singoli passaggi.",
           "text": "Puoi descrivere {attivita} passaggio per passaggio, dall'inizio alla fine?",
           "hint": "Scrivi un passaggio alla volta e premi Invio: ognuno diventa un riquadro della mappa, con le tue parole.",
           "placeholder": "Passaggio 1…",

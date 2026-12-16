@@ -35,7 +35,6 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
       FLOW.process = FredDiagram.autoLayout(JSON.parse(JSON.stringify(PILOT.mappa)));
     }
     FLOW.process2 = FLOW.process;
-    if (window.FredLLM) FredLLM.setProvider("demo");     // nel pilota nessun modello: le correzioni si annotano testuali
   })();
   const ASSETS = window.FRED_ASSETS || {
     alflyAvatar: "assets/alfly-avatar.jpg",
@@ -1158,8 +1157,7 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
     for (let round = 0; round < 3; round++) {
       const wait = thinking(ses.thinkingIntegrate);
       let res = null;
-      try { res = await FredLLM.integrate(current, { kind: "fix", node: node.label, text: userText }); }
-      catch (err) { FredLog.error("[Fred] integrazione non riuscita", err); }
+      await sleep(900);      // nessun modello collegato: le parole della persona si annotano testuali
       wait.remove();
       guard(run);
 
@@ -2269,101 +2267,10 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
     if (svg) downloadText(svg, FredBPMN.fileName(ws.proc).replace(/\.bpmn$/, ".svg"), "image/svg+xml");
   });
 
-  /* ---------------- modalità libera: descrivi → schema → correggi ----------------
-     È il ciclo iterativo: l'utente descrive un processo a parole, il modello
-     produce il JSON, il codice disegna lo schema (e il BPMN), l'utente corregge
-     a parole e si genera una nuova versione, finché non va bene. */
+  /* ---------------- modalità libera: non disponibile (nessun modello collegato) ---------------- */
   async function runLibero(run) {
-    const ses = FLOW.sessions.libero;
-    let proc = null;
-    let version = 0;
-    const history = [];
-    for (const line of ses.greeting) await fredSay(line, run);
-
-    while (true) {
-      const ans = await askText({
-        placeholder: proc ? ses.refinePlaceholder : ses.firstPlaceholder,
-        skipLabel: proc ? ses.finishLabel : null
-      });
-      guard(run);
-      clearComposer();
-
-      // modifiche fatte a mano nell'editor: diventano lo schema attuale
-      let edited = false;
-      if (isWide() && syncFromEditor()) { proc = ws.proc; edited = true; }
-
-      if (ans.kind === "skip") {
-        addMsg("user", ses.finishLabel, "msg-skip");
-        saveAnswer("processo-libero", proc);
-        await fredSay(ses.closing, run);
-        finish();
-        return;
-      }
-      addMsg("user", ans.text);
-      history.push(ans.text);
-
-      const wait = thinking(proc ? ses.thinkingUpdate : ses.thinkingFirst);
-      let result;
-      try {
-        result = await FredLLM.update(proc, history, ans.text, edited);
-      } catch (err) {
-        wait.remove();
-        guard(run);
-        FredLog.error("[Fred] errore del modello", err);
-        history.pop();
-        if (err.kind === "lungo") addMsg("fred", ses.errorTooLong, "msg-error");
-        else if (err.kind === "formato") addMsg("fred", ses.errorFormat, "msg-error");
-        else offerDemo(ses);
-        continue; // l'utente può riprovare o riformulare
-      }
-      wait.remove();
-      guard(run);
-      if (edited) FredCanvas.markClean();
-
-      const sig = (p) => JSON.stringify([p.title, p.lanes,
-        p.nodes.map((n) => [n.id, n.type, n.lane, n.label, n.status]),
-        p.edges.map((e) => [e.from, e.to, e.label || ""])]);
-      const changed = !proc || sig(result.process) !== sig(proc);
-      if (changed) {
-        proc = markNew(proc, FredDiagram.autoLayout(result.process));
-        version++;
-        saveAnswer("processo-v" + version, proc);
-        await showVersion(proc, version);
-        guard(run);
-        // prima lo schema, poi il commento di Fred (che può contenere una domanda)
-        if (isWide()) addNote("Versione " + version + " pronta nello schema a destra.");
-        else diagramCard({ proc: proc, version: version, bpmn: true });
-      } else if (edited) {
-        await showVersion(proc, version);
-        guard(run);
-      }
-      addMsg("fred", result.reply);
-    }
-  }
-
-  function addNote(text) {
-    ui.log.appendChild(el("div", "log-note", text));
-    scrollDown();
-  }
-
-  // Modello non raggiungibile: si può passare alla modalità dimostrativa
-  function offerDemo(ses) {
-    const box = el("div", "msg msg-fred msg-error");
-    box.appendChild(document.createTextNode(ses.errorNetwork));
-    if (FredLLM.CONFIG.provider !== "demo") {
-      const b = el("button", "btn btn-ghost btn-sm demo-switch", ses.demoButton);
-      b.type = "button";
-      b.addEventListener("click", () => {
-        FredLLM.setProvider("demo");
-        b.disabled = true;
-        addMsg("fred", ses.demoOn);
-        const ta = ui.composer.querySelector("textarea");
-        if (ta) ta.focus({ preventScroll: true });
-      });
-      box.appendChild(b);
-    }
-    ui.log.appendChild(box);
-    scrollDown();
+    await fredSay("Questa modalità non è disponibile.", run);
+    finish();
   }
 
   /* ---------------- cellulare: pagina iniziale con l'equipaggio ---------------- */
@@ -3055,7 +2962,6 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
     tourRestart.addEventListener("click", () => {
       state.memory = {};
       state.doneSteps = {};
-      FredLLM.setProvider(FredLLM.CONFIG.defaultProvider || "anthropic");
       reset(FLOW.tour[0].mode);
     });
   }

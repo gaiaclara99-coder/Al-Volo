@@ -8,8 +8,7 @@
    - type: "open"    → campo di testo libero
    - type: "choice"  → risposte rapide + campo libero ("Oppure scrivilo tu")
    - optional: true  → compare il pulsante "Salta"
-   - ack: risposte simulate di Fred. Nel prodotto vero le genererà il
-          modello linguistico (vedi fredReply() in app.js).
+   - ack: risposte preparate di Fred.
 
    PROCESSO
    - lanes: gli attori (colonne dello schema)
@@ -715,27 +714,13 @@ window.FRED_FLOW = {
       "closingNone": "Va bene, la mappa resta com'è."
     },
 
-    // Modalità libera: il ciclo iterativo con il modello linguistico
+    // Modalità libera: non disponibile (nessun modello collegato)
     libero: {
       type: "libero",
       dayLabel: "Descrivi un processo",
-      teaser: "Racconta a Fred come lavori",
-      greeting: [
-        "Ciao! Raccontami un'attività del tuo lavoro, dall'inizio alla fine, con le parole che preferisci.",
-        "Io la trasformo in uno schema. Poi lo guardiamo insieme."
-      ],
-      firstPlaceholder: "Scrivi qui…",
-      refinePlaceholder: "Scrivi cosa correggere o aggiungere…",
-      finishLabel: "Ho finito",
-      thinkingFirst: "Fred sta disegnando lo schema…",
-      thinkingUpdate: "Fred sta aggiornando lo schema…",
-      closing: "Grazie. Ho salvato lo schema.",
-      errorNetwork: "Non riesco a collegarmi al modello. Questa modalità funziona nell'anteprima di Claude oppure collegata al backend aziendale. Puoi riprovare rimandando il messaggio, oppure continuare con esempi preparati.",
-      errorTooLong: "Il processo è troppo lungo per una sola risposta. Prova a descriverne una parte alla volta, poi aggiungiamo il resto.",
-      editedNote: "Hai modificato lo schema a mano. Alla prossima richiesta Fred partirà da questa versione.",
-      demoButton: "Continua in modalità dimostrativa",
-      demoOn: "D'accordo: uso la modalità dimostrativa, con schemi di esempio preparati in anticipo. Rimanda pure il messaggio.",
-      errorFormat: "Non sono riuscito a costruire uno schema valido da questa descrizione. Prova a riformularla, magari indicando chi fa ogni passaggio."
+      teaser: "",
+      greeting: [],
+      editedNote: "Hai modificato lo schema a mano."
     }
   },
 
@@ -750,8 +735,7 @@ window.FRED_FLOW = {
     { mode: "venerdi2",   day: "Ven · sett. 2", title: "Approvazione" },
     { mode: "concordata", day: "Ultima tappa",  title: "Mappa concordata" },
     { mode: "alfly",      day: "Al Fly",        title: "Punti critici" },
-    { mode: "ally",       day: "Ally Fly",      title: "Le criticità" },
-    { mode: "libero",     day: "Con AI",        title: "Descrivi un processo" }   // non usata nel pilota
+    { mode: "ally",       day: "Ally Fly",      title: "Le criticità" }
   ],
 
   privacyNote: "Il tuo nome non viene registrato: le risposte sono legate a un codice di test.",

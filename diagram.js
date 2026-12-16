@@ -19,7 +19,7 @@ window.FredDiagram = (function () {
   const C = {
     ink: "#1F2A44", ink2: "#4A4740", paper: "#FBF8F2", band: "#F3EDE1",
     line: "#DDD6C8", brass: "#8A5A12", brassLine: "#B7791F", variantFill: "#FFF5E2",
-    verify: "#7C8496", select: "#2F6FB0", fresh: "#2E7D4F", freshFill: "#ECF7F0",
+    verify: "#7C8496", select: "#00C853", selectGlow: "#00E676", fresh: "#2E7D4F", freshFill: "#ECF7F0",
     // mappa aggregata: quante mappe riportano il passaggio
     hi: "#2E7D4F", hiFill: "#E7F3EC", mid: "#B86200", midFill: "#FFF0DC", lo: "#B3261E", loFill: "#FCE8E6",
     laneHi: "#FBEBC4"
@@ -210,6 +210,13 @@ window.FredDiagram = (function () {
       markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse"
     }, defs);
     s("path", { d: "M0 0 L10 5 L0 10 z", fill: C.ink }, m);
+    // passaggi scelti dall'utente: bordo verde acceso con alone; gli altri restano più opachi
+    const selSet = new Set([].concat(opts.selectedIds || [], opts.selectedId != null ? [opts.selectedId] : []));
+    const anySel = selSet.size > 0;
+    if (anySel) {
+      const gl = s("filter", { id: id + "-glow", x: "-30%", y: "-30%", width: "160%", height: "160%" }, defs);
+      s("feDropShadow", { dx: 0, dy: 0, stdDeviation: 2.6, "flood-color": C.selectGlow, "flood-opacity": 0.95 }, gl);
+    }
 
     const hl = opts.highlightLane;
     const cols = laneColors(proc);
@@ -290,9 +297,12 @@ window.FredDiagram = (function () {
         if (L) { stroke = L[0]; fill = L[1]; text = C.ink; sw = 2.6; dash = null; }
       }
       if (hl != null && opts.dimOthers && n.lane !== hl) g.setAttribute("opacity", "0.5");
-      if (opts.selectedId === n.id || (opts.selectedIds && opts.selectedIds.indexOf(n.id) >= 0)) {
-        stroke = C.select; sw = 3; dash = null;
-      }
+      const isSel = selSet.has(n.id);
+      if (isSel) {
+        stroke = C.select; sw = 3.6; dash = null;
+        g.classList.add("fd-sel");
+        g.setAttribute("filter", "url(#" + id + "-glow)");
+      } else if (anySel) g.setAttribute("opacity", "0.35");
 
       if (AL && n.rischio && RISK[n.rischio]) { fill = RISK[n.rischio]; text = n.rischio === "reputazionale" ? "#FFFFFF" : C.ink; }
       const x = n._cx - S.nodeW / 2, y = n._cy - S.nodeH / 2;
@@ -309,6 +319,7 @@ window.FredDiagram = (function () {
         // macro attività: bordo rotondo; sotto attività: bordo quadrato; inizio e fine: pillola
         shape = s("rect", { x: x, y: y, width: S.nodeW, height: S.nodeH, rx: isTerminal ? S.nodeH / 2 : n.sub ? 0 : S.nodeH * 0.32 }, g);
       }
+      shape.setAttribute("class", "fd-shape");
       shape.setAttribute("fill", fill);
       shape.setAttribute("stroke", stroke);
       shape.setAttribute("stroke-width", sw);

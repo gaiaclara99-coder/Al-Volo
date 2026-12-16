@@ -39,7 +39,7 @@ window.FRED_FLOW = {
       "unaTappaAlGiorno": false,   // SBLOCCATO: tutto di seguito (rimettere true per una tappa al giorno)
       "teaser": "Fred ha qualche domanda per te",
       "greeting": [
-        "Ciao! Sono Fred Quenza, il radiofonista dell'equipaggio di Al Volo.",
+        "Ciao! Sono Fred Quenza, il radiofonista dell'equipaggio di Al Volo. Mapperemo insieme il tuo processo e ne ricaveremo uno schema chiaro.",
         "Sto raccogliendo informazioni su come si svolge il lavoro, raccontato da chi lo vive. Rispondi con le parole che preferisci.",
         "Prima di cominciare: la mappa che costruiremo potrai modificarla in qualsiasi momento, anche dalla pagina dell'equipaggio con «Modifica la tua mappa»."
       ],
@@ -372,7 +372,7 @@ window.FRED_FLOW = {
       "teaser": "Al Fly ha qualche domanda per te",
       "showScene": true,
       "greeting": [
-        "Ciao! Sono Al Fly, il pilota di Al Volo."
+        "Ciao! Sono Al Fly, il pilota di Al Volo. Faremo emergere i problemi relativi al tuo processo."
       ],
       "intro": "Questa mappa unisce le mappe {di_attivita} di {n} colleghi, tu compreso. Il colore dice in quante mappe compare ogni passaggio: verde in quasi tutte, arancio in alcune, rosso in poche.",
       "waitConcordata": "La mappa concordata dal tuo ufficio non c'è ancora. Torna quando il o la responsabile l'avrà compilata!",
@@ -428,7 +428,7 @@ window.FRED_FLOW = {
       "dayLabel": "Blocco 1 di 3",
       "teaser": "Ally Fly ha qualche domanda per te",
       "greeting": [
-        "Ciao! Sono Ally Fly, pilota di Al Volo.",
+        "Ciao! Sono Ally Fly, pilota di Al Volo. Capiremo insieme la natura del tuo problema.",
         "Ripartiamo dalla mappa di Al Fly per guardare da vicino le attività critiche. Rispondi con le parole che preferisci."
       ],
       "greetingAgain": [

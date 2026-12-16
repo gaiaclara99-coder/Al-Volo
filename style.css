@@ -217,6 +217,7 @@ body { padding-top: var(--tour-h); }
 .fd-selectable:hover rect, .fd-selectable:hover polygon { stroke: var(--focus); stroke-width: 2.5; }
 .fd-selectable:focus-visible rect, .fd-selectable:focus-visible polygon { stroke: var(--focus); stroke-width: 3.5; }
 .fd-selectable:focus { outline: none; }
+.fd-sel .fd-shape, .fd-selectable.fd-sel:hover .fd-shape, .fd-selectable.fd-sel:focus-visible .fd-shape { stroke: #00C853; stroke-width: 3.6; }
 
 
 /* ---------- finestra schema grande ---------- */
@@ -309,6 +310,8 @@ body.phone .modal-head { padding-top: calc(16px + env(safe-area-inset-top, 0px))
 .rose-back span { font-size: 24px; vertical-align: -2px; margin-right: 2px; }
 .rose-head { display: flex; gap: 14px; align-items: center; }
 .rose-head .crew-avatar { width: 64px; height: 64px; }
+.rose-head h1 { margin: 0; }
+.rose-intro-msg { margin: 0; padding: 12px 14px; font-size: 15px; line-height: 1.5; color: var(--navy); background: #fff; border: 1px solid var(--line); border-radius: 14px 14px 14px 4px; }
 .rose-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .stat { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 10px; }
 .stat b { display: block; font-size: 24px; line-height: 1.1; color: var(--navy); font-variant-numeric: tabular-nums; }
@@ -366,6 +369,13 @@ body.pilot .welcome:not([hidden]) { display: flex; flex-direction: column; gap: 
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: var(--navy); }
 .field select { min-height: 48px; padding: 0 12px; border-radius: 10px; border: 1.5px solid #C9C2B4; background: #fff; color: var(--navy); font-size: 16px; }
 .welcome-go { min-height: 52px; font-size: 17px; }
+/* video guida obbligatorio: niente comandi, niente salti, niente velocità */
+.guida-box { position: relative; flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center; }
+.guida-box video { display: block; max-width: 100%; max-height: calc(100dvh - 220px); width: auto; height: auto; border-radius: 14px; background: var(--navy); pointer-events: none; -webkit-user-select: none; user-select: none; }
+.guida-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-height: 52px; padding: 0 22px; font-size: 17px; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.guida-err { margin: 0; color: #8A1C1C; font-weight: 600; }
+.guida-progress { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; pointer-events: none; flex-shrink: 0; }
+.guida-progress i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .3s linear; }
 .config-warning { color: #8A1C1C; font-weight: 600; }
 button.crew-card:disabled { cursor: default; background: #FAF8F3; }
 button.crew-card:disabled .crew-avatar { filter: grayscale(.35); }

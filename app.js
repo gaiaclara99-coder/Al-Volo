@@ -2760,7 +2760,24 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
     }
   }
   function closeRose() { roseEl.hidden = true; goHome(); }
-  homeEl.querySelector("[data-rose]").addEventListener("click", openRose);
+  // la prima volta Rose si presenta; con «Vediamo!» si apre il cruscotto
+  const roseIntroEl = document.getElementById("roseIntro");
+  function openRoseIntro() {
+    if (profile && profile.roseIntro) { openRose(); return; }
+    homeEl.hidden = true;
+    ui.popup.hidden = true;
+    roseIntroEl.hidden = false;
+    document.getElementById("roseIntroAvatar").src = ASSETS.roseAvatar;
+    window.scrollTo(0, 0);
+    document.getElementById("roseIntroGo").focus({ preventScroll: true });
+  }
+  document.getElementById("roseIntroGo").addEventListener("click", () => {
+    if (profile) { profile.roseIntro = true; saveProgress(); }
+    roseIntroEl.hidden = true;
+    openRose();
+  });
+  document.getElementById("roseIntroBack").addEventListener("click", () => { roseIntroEl.hidden = true; goHome(); });
+  homeEl.querySelector("[data-rose]").addEventListener("click", openRoseIntro);
   document.getElementById("roseBack").addEventListener("click", closeRose);
   roseEl.querySelectorAll("#roseFilter button").forEach((b) => b.addEventListener("click", () => { rose.filter = b.dataset.f; renderRose(); }));
   roseEl.querySelectorAll("#roseView button").forEach((b) => b.addEventListener("click", () => {
@@ -2782,6 +2799,58 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
   /* ---------------- ingresso: privacy, divisione, ruolo → codice ---------------- */
   const welcomeEl = document.getElementById("welcome");
   const disclaimerEl = document.getElementById("disclaimer");
+  const guidaEl = document.getElementById("guida");
+  const guidaVid = document.getElementById("guidaVideo");
+  const guidaPlay = document.getElementById("guidaPlay");
+  /* video guida: si guarda tutto, alla velocità normale, senza andare avanti */
+  let guidaMax = 0, guidaStarted = false, guidaSaltata = false;
+  function showGuida() {
+    guidaEl.hidden = false; disclaimerEl.hidden = true; homeEl.hidden = true;
+  }
+  function guidaDone() {
+    try { guidaVid.pause(); } catch (e) { /* niente */ }
+    guidaEl.hidden = true;
+    disclaimerEl.hidden = false;
+  }
+  function guidaFail() {
+    guidaPlay.hidden = true;
+    guidaVid.parentNode.style.display = "none";
+    document.querySelector(".guida-progress").style.display = "none";
+    document.getElementById("guidaErr").hidden = false;
+    document.getElementById("guidaGo").hidden = false;
+  }
+  function setupGuida() {
+    const v = guidaVid;
+    v.controls = false;
+    v.addEventListener("contextmenu", (e) => e.preventDefault());
+    v.addEventListener("ratechange", () => { if (v.playbackRate !== 1) v.playbackRate = 1; if (v.defaultPlaybackRate !== 1) v.defaultPlaybackRate = 1; });
+    const bar = document.getElementById("guidaBar");
+    v.addEventListener("timeupdate", () => {
+      if (!v.seeking) guidaMax = Math.max(guidaMax, v.currentTime);
+      if (v.duration) bar.style.width = Math.min(100, guidaMax / v.duration * 100) + "%";
+    });
+    v.addEventListener("seeking", () => { if (v.currentTime > guidaMax + 0.5) v.currentTime = guidaMax; });
+    v.addEventListener("pause", () => { if (!v.ended && guidaStarted) { guidaPlay.textContent = "▶ Riprendi il video"; guidaPlay.hidden = false; } });
+    v.addEventListener("playing", () => { guidaPlay.hidden = true; });
+    v.addEventListener("ended", () => {
+      // finito davvero solo se è arrivato in fondo senza salti
+      if (v.duration && guidaMax < v.duration - 2) { v.currentTime = guidaMax; v.play().catch(() => {}); return; }
+      profile.videoGuida = true;
+      saveProgress();
+      guidaDone();
+    });
+    v.addEventListener("error", guidaFail);
+    if (v.error) guidaFail();   // errore arrivato prima che lo script fosse pronto
+    guidaPlay.addEventListener("click", () => {
+      if (v.error) { guidaFail(); return; }
+      guidaStarted = true;
+      v.playbackRate = 1;
+      const p = v.play();
+      if (p && p.catch) p.catch((e) => { if (!e || e.name !== "NotAllowedError") guidaFail(); });
+    });
+    // se il video non si carica si prosegue; il video verrà riproposto al prossimo accesso
+    document.getElementById("guidaGo").addEventListener("click", () => { guidaSaltata = true; guidaDone(); });
+  }
   function setupWelcome() {
     document.getElementById("privacyText").textContent = PILOT.notaPrivacy || "";
     const cw = document.getElementById("configWarning");
@@ -2794,12 +2863,13 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
     document.getElementById("welcomeGo").addEventListener("click", () => {
       // codice di test: prefisso + 3 cifre casuali + suffisso (es. T123TT); divisione e ruolo arriveranno da Workday
       const n = String(Math.floor(Math.random() * 1000)).padStart(3, "0");
-      profile = { codice: (PILOT.codicePrefisso || "T") + n + (PILOT.codiceSuffisso || "TT"), divisione: "", ruolo: "" };
+      profile = { codice: (PILOT.codicePrefisso || "T") + n + (PILOT.codiceSuffisso || "TT"), divisione: "", ruolo: "", videoGuida: false };
       saveProgress();
       welcomeEl.hidden = true;
-      disclaimerEl.hidden = false;
+      showGuida();
     });
-    // seconda schermata: avviso sui dati; "Ho capito" porta all'equipaggio
+    setupGuida();
+    // terza schermata: avviso sui dati; "Ho capito" porta all'equipaggio
     document.getElementById("disclaimerGo").addEventListener("click", () => {
       profile.avvisoDati = true;
       saveProgress();
@@ -2809,8 +2879,15 @@ window.AL_VOLO_VERSIONE = "21-10 sera";
   }
   function applyPhoneLayout() {
     document.body.classList.add("phone", "pilot");
-    if (!profile) { welcomeEl.hidden = false; disclaimerEl.hidden = true; homeEl.hidden = true; return; }
+    if (!profile) { welcomeEl.hidden = false; guidaEl.hidden = true; disclaimerEl.hidden = true; homeEl.hidden = true; return; }
     welcomeEl.hidden = true;
+    // il video guida è solo per i nuovi utenti (profili creati da ora in poi: videoGuida === false)
+    if (profile.videoGuida === false && !guidaSaltata) {
+      // il video è in corso o non è stato visto: non ricominciare per un cambio di layout
+      if (guidaEl.hidden && disclaimerEl.hidden) showGuida();
+      if (!guidaEl.hidden || !disclaimerEl.hidden) { homeEl.hidden = true; return; }
+    }
+    guidaEl.hidden = true;
     if (!profile.avvisoDati) { disclaimerEl.hidden = false; homeEl.hidden = true; return; }
     disclaimerEl.hidden = true;
     if (ui.popup.hidden) { renderHome(); homeEl.hidden = false; }

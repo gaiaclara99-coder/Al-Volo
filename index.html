@@ -50,7 +50,22 @@
   <p class="home-note config-warning" id="configWarning" hidden>Indirizzo dello script non configurato in config.js: le risposte non vengono salvate.</p>
 </section>
 
-<!-- ================= Seconda schermata (solo al primo accesso): avviso sui dati ================= -->
+<!-- ================= Seconda schermata (solo al primo accesso): video guida obbligatorio ================= -->
+<section class="home welcome guida" id="guida" hidden aria-labelledby="guidaTitle">
+  <header class="home-head">
+    <h1 id="guidaTitle">Al Volo</h1>
+    <p>Prima di cominciare, guarda il video: ti spiega come compilare Al Volo.</p>
+  </header>
+  <div class="guida-box">
+    <video id="guidaVideo" src="assets/guida.mp4" preload="metadata" playsinline webkit-playsinline disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noplaybackrate noremoteplayback" tabindex="-1"></video>
+    <button type="button" class="btn btn-primary guida-play" id="guidaPlay">▶ Guarda il video</button>
+  </div>
+  <div class="guida-progress" aria-hidden="true"><i id="guidaBar"></i></div>
+  <p class="home-note guida-err" id="guidaErr" hidden>Il video non si carica. Puoi proseguire comunque.</p>
+  <button type="button" class="btn btn-primary welcome-go" id="guidaGo" hidden>Continua</button>
+</section>
+
+<!-- ================= Terza schermata (solo al primo accesso): avviso sui dati ================= -->
 <section class="home welcome" id="disclaimer" hidden aria-labelledby="disclaimerTitle">
   <header class="home-head">
     <h1 id="disclaimerTitle">Al Volo</h1>
@@ -101,6 +116,19 @@
   </div>
   <button type="button" class="btn btn-ghost home-edit" id="homeEditMap" hidden>✏️ Modifica la tua mappa</button>
   <p class="home-note" id="homeCode"></p>
+</section>
+
+<!-- ================= Rose Deiventi: presentazione (solo la prima volta) ================= -->
+<section class="home rose-dash rose-intro" id="roseIntro" hidden aria-labelledby="roseIntroTitle">
+  <button type="button" class="rose-back" id="roseIntroBack"><span aria-hidden="true">‹</span> Equipaggio</button>
+  <header class="home-head rose-head">
+    <img class="crew-avatar" id="roseIntroAvatar" alt="">
+    <div>
+      <h1 id="roseIntroTitle">Rose Deiventi</h1>
+    </div>
+  </header>
+  <p class="rose-intro-msg">Ciao! Sono Rose Deiventi, la navigatrice di Al Volo. Terremo traccia dei progetti sviluppati per risolvere i problemi e del loro avanzamento.</p>
+  <button type="button" class="btn btn-primary welcome-go" id="roseIntroGo">Vediamo!</button>
 </section>
 
 <!-- ================= Rose Deiventi: problemi emersi e progetti ================= -->
